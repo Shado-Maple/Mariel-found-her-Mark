@@ -17,7 +17,7 @@ Built by [Shado-Maple](https://github.com/Shado-Maple) — plain HTML + CSS + Ja
 
 Visitors often get rate-limited by GitHub's API (60 requests/hour per IP, shared by everyone on the same mobile carrier). So the page tries these sources in order:
 
-1. **`/api/github`** — a Vercel function that fetches GitHub server-side and is cached on Vercel's CDN for 5 minutes, so all visitors share a few requests.
+1. **`/api/github`** — a Vercel function that fetches GitHub server-side and is cached on Vercel's CDN for 15 minutes, so all visitors share a few requests.
 2. **GitHub's API from the browser** — the same module (`lib/github-data.mjs`) runs client-side as a fallback.
 3. **`data/github.json`** — a snapshot committed to this repo, so the page still shows real data when everything else is rate-limited.
 4. **`localStorage`** — the last successful response from this browser.

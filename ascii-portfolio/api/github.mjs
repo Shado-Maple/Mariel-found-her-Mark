@@ -1,6 +1,6 @@
 // GET /api/github
 // Returns the public GitHub data the page renders. The response is cached on
-// Vercel's CDN for 5 minutes, so visitors share a handful of GitHub requests
+// Vercel's CDN for 15 minutes, so visitors share a handful of GitHub requests
 // instead of hitting GitHub's per-IP rate limit from their own connection.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -35,6 +35,6 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=900, stale-while-revalidate=3600');
   return res.status(200).send(JSON.stringify(body));
 }
