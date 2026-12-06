@@ -1,0 +1,90 @@
+:root{
+  --bg:#050a08; --panel:#0a120e; --panel2:#0d1712; --line:#1f3a2a;
+  --green:#00ff88; --green-dim:#00cc6a; --amber:#ffb000; --cyan:#00e5ff;
+  --text:#c8ffd9; --muted:#6b9e7f; --red:#ff4757;
+  --accent:var(--green);
+}
+[data-theme="amber"]{ --bg:#0a0805; --panel:#120e0a; --panel2:#171208; --line:#3a2a1f; --accent:var(--amber); --text:#ffe8b3; --muted:#9e7f6b; }
+[data-theme="cyan"]{ --bg:#050a0e; --panel:#0a1217; --panel2:#0d171d; --line:#1f3a4a; --accent:var(--cyan); --text:#b3f0ff; --muted:#6b9eb3; }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"JetBrains Mono", ui-monospace, monospace;
+  overflow-x:hidden;
+}
+#ascii-rain{position:fixed; inset:0; z-index:0; opacity:.14; pointer-events:none}
+.scanlines{position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.06;
+  background:repeating-linear-gradient(0deg, transparent, transparent 2px, #000 3px);}
+.wrap{position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:16px}
+.topbar{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px;
+  border:1px solid var(--line); background:var(--panel); border-radius:10px; margin-bottom:14px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:8px; font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+.title{margin-left:8px; color:var(--muted)}
+.top-actions{display:flex; gap:8px}
+.btn{font-family:inherit; font-size:12px; font-weight:700; letter-spacing:.06em;
+  color:var(--text); background:transparent; border:1px solid var(--line);
+  padding:8px 12px; border-radius:8px; cursor:pointer; text-decoration:none; display:inline-block}
+.btn:hover{border-color:var(--accent); color:var(--accent); box-shadow:0 0 12px color-mix(in srgb, var(--accent) 30%, transparent)}
+.btn.primary{background:var(--accent); color:#04120a; border-color:var(--accent)}
+.panel{border:1px solid var(--line); background:linear-gradient(180deg, var(--panel), var(--panel2));
+  border-radius:12px; padding:16px; margin-bottom:14px}
+.panel-head{font-size:12px; color:var(--muted); margin-bottom:12px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.head-right{opacity:.7}
+.hero{display:grid; grid-template-columns:1.2fr .9fr; gap:18px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+#hero-ascii{font-family:"VT323", monospace; font-size:clamp(8px, 1.75vw, 15px); line-height:1.05;
+  color:var(--accent); margin:0; white-space:pre; overflow-x:auto; cursor:crosshair;
+  text-shadow:0 0 18px color-mix(in srgb, var(--accent) 45%, transparent)}
+#hero-ascii .gl{color:var(--muted); opacity:.75; text-shadow:none}
+body.rain-off #ascii-rain{display:none}
+.tagline{font-size:14px; margin:14px 0}
+.prompt{color:var(--accent); font-weight:800}
+.cursor{animation:blink 1s steps(1) infinite; color:var(--accent)}
+@keyframes blink{50%{opacity:0}}
+.hero-btns{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
+.status-line{font-size:12px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.git-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.git-dot.ok{background:var(--green); box-shadow:0 0 10px var(--green)}
+.git-dot.busy{background:var(--amber); box-shadow:0 0 10px var(--amber); animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.sep{opacity:.4}
+.selfmod{font-size:11px; color:var(--accent); margin-top:8px; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mini-panel{border:1px solid var(--line); border-radius:10px; padding:10px; background:#00000033; margin-bottom:12px}
+.mini-panel.small{margin-bottom:0}
+.mini-head{font-size:11px; color:var(--muted); margin-bottom:6px}
+.mini-foot{font-size:11px; color:var(--muted); margin-top:6px}
+.mini-panel pre{margin:0; font-size:11px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
+.legend{font-size:11px; color:var(--muted); margin-top:6px}
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:14px; text-align:center}
+.stat .num{font-size:28px; font-weight:800; color:var(--accent)}
+.stat .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em}
+.term-output{min-height:220px; max-height:320px; overflow:auto; font-size:13px; line-height:1.6;
+  background:#00000055; border:1px solid var(--line); border-radius:8px; padding:12px}
+.term-output .cmd{color:var(--accent)}
+.term-output pre{margin:0; font:inherit; white-space:pre-wrap; word-break:break-word}
+.badge{font-size:10px; color:#04120a; background:var(--accent); padding:2px 6px; border-radius:4px; margin-left:6px; vertical-align:middle}
+.term-output .muted{color:var(--muted)}
+.term-input{display:flex; gap:8px; margin-top:10px; align-items:center}
+.term-input input{flex:1; background:#00000066; border:1px solid var(--line); color:var(--text);
+  font-family:inherit; font-size:13px; padding:10px 12px; border-radius:8px; outline:none}
+.term-input input:focus{border-color:var(--accent)}
+.grid2{display:grid; grid-template-columns:1.2fr .9fr; gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.project-list{display:grid; gap:10px}
+.project{border:1px solid var(--line); border-radius:10px; padding:12px; background:#00000033}
+.project h3{margin:0 0 6px; font-size:14px}
+.project h3 a{color:var(--accent); text-decoration:none}
+.project p{margin:0 0 8px; font-size:12px; color:var(--muted); line-height:1.5}
+.meta{display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--muted)}
+.skills,.currently{margin:0; font-size:12px; line-height:1.8; white-space:pre-wrap}
+.about{display:grid; grid-template-columns:260px 1fr; gap:16px; align-items:start}
+@media(max-width:700px){.about{grid-template-columns:1fr}}
+.about-ascii{margin:0; font-family:"VT323", monospace; font-size:15px; line-height:1.3; color:var(--accent)}
+.about p{font-size:13px; line-height:1.7; color:var(--text)}
+.footer{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--muted); padding:10px 4px 20px}
+a{color:var(--accent)}

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shado-Maple // ASCII Portfolio — Self-Modifying Git Terminal</title>
+<meta name="description" content="An ASCII portfolio that modifies itself and shows live Git status. Built by Shado-Maple." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<canvas id="ascii-rain"></canvas>
+<div class="scanlines"></div>
+
+<div class="wrap">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+      <span class="title">shado-maple@ascii-portfolio: ~/</span>
+    </div>
+    <div class="top-actions">
+      <button id="theme-btn" class="btn">THEME: <span id="theme-name">matrix</span></button>
+      <a class="btn" href="https://github.com/Shado-Maple" target="_blank" rel="noreferrer">GITHUB ↗</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero panel">
+    <div class="hero-left">
+      <pre id="hero-ascii" aria-label="ASCII art"></pre>
+      <p class="tagline"><span class="prompt">➜</span> <span id="typed"></span><span class="cursor">█</span></p>
+      <div class="hero-btns">
+        <a href="#terminal" class="btn primary">▶ ENTER TERMINAL</a>
+        <a href="#projects" class="btn">VIEW PROJECTS</a>
+        <button id="morph-btn" class="btn">⟳ MORPH ASCII</button>
+      </div>
+      <div class="status-line">
+        <span id="git-dot" class="git-dot ok"></span>
+        <span id="git-status-text">git status: clean — synced with origin/main</span>
+        <span class="sep">|</span>
+        <span id="clock">--:--:--</span>
+        <span class="sep">|</span>
+        <span id="mood">mood: <b id="mood-text">focused</b></span>
+      </div>
+      <div class="selfmod">▸ self-mod: <span id="selfmod-last">boot — engine online</span></div>
+    </div>
+    <div class="hero-right">
+      <div class="mini-panel">
+        <div class="mini-head">┌─[ git status ]─[ live ]─┐</div>
+        <pre id="git-panel">fetching github api...
+⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏</pre>
+        <div class="mini-foot">└─ auto-refresh 30s ─┘</div>
+      </div>
+      <div class="mini-panel small">
+        <div class="mini-head">contributions (ascii)</div>
+        <pre id="contrib-graph">░░░░░░░░░░░░░░░░░░░░
+░░░░░░░░░░░░░░░░░░░░
+░░░░░░░░░░░░░░░░░░░░
+░░░░░░░░░░░░░░░░░░░░
+░░░░░░░░░░░░░░░░░░░░</pre>
+        <div class="legend">less ░░ ▒▒ ▓▓ ██ more</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats">
+    <div class="stat"><div class="num" id="stat-repos">—</div><div class="lbl">repos</div></div>
+    <div class="stat"><div class="num" id="stat-stars">—</div><div class="lbl">stars earned</div></div>
+    <div class="stat"><div class="num" id="stat-followers">—</div><div class="lbl">followers</div></div>
+    <div class="stat"><div class="num" id="stat-commits">—</div><div class="lbl">commits (30d)</div></div>
+  </section>
+
+  <!-- TERMINAL -->
+  <section id="terminal" class="panel">
+    <div class="panel-head">
+      <span>┌─[ interactive terminal — try: help, whoami, projects, skills, git, clear ]─┐</span>
+      <span class="head-right">bash — 80×24</span>
+    </div>
+    <div id="term-output" class="term-output"></div>
+    <form id="term-form" class="term-input">
+      <span class="prompt">shado@ascii:~$</span>
+      <input id="term-cmd" autocomplete="off" spellcheck="false" placeholder="type a command..." />
+    </form>
+  </section>
+
+  <!-- PROJECTS + SKILLS -->
+  <section class="grid2">
+    <div id="projects" class="panel">
+      <div class="panel-head">┌─[ ~/projects — live from github ]─┐</div>
+      <div id="project-list" class="project-list">loading projects...</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">┌─[ cat skills.txt ]─┐</div>
+      <pre class="skills">
+JavaScript  [██████████░░] 85%
+TypeScript  [█████████░░░] 75%
+React       [█████████░░░] 78%
+Python      [████████░░░] 70%
+Tailwind    [██████████░░] 82%
+Git / CLI   [███████████░] 90%
+      </pre>
+      <div class="panel-head" style="margin-top:1rem">┌─[ currently ]─┐</div>
+      <pre class="currently">
+learning: ascii engines + self-modifying UIs
+building: this portfolio (meta!)
+listening: lo-fi + keyboard clicks
+      </pre>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="panel">
+    <div class="panel-head">┌─[ whoami ]─┐</div>
+    <div class="about">
+      <pre class="about-ascii">
+   /\_/\
+  ( o.o )  &lt; hi, i'm Shado-Maple!
+   &gt; ^ &lt;   I build playful web things
+            that feel alive.
+      </pre>
+      <div>
+        <p>Developer from <b>Dinahican, Calabarzon, PH</b>. I like terminals, ASCII art, and interfaces that <b>modify themselves</b> — this site is proof.</p>
+        <p>Everything you see here updates live from my GitHub: commits, repos, and status. No fake numbers. If I push code, this page changes.</p>
+        <div class="hero-btns">
+          <a class="btn" href="https://github.com/Shado-Maple/Mariel-found-her-Mark" target="_blank" rel="noreferrer">Mariel-found-her-Mark ↗</a>
+          <a class="btn" href="https://github.com/Shado-Maple" target="_blank" rel="noreferrer">All repos ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>© 2026 Shado-Maple — built with ascii + javascript</span>
+    <span>this page modifies itself every 30s · <span id="last-sync">never synced</span></span>
+  </footer>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>
