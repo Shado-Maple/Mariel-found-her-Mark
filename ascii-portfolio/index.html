@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Shado-Maple // ASCII Portfolio — Self-Modifying Git Terminal</title>
 <meta name="description" content="An ASCII portfolio that modifies itself and shows live Git status. Built by Shado-Maple." />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=VT323&display=swap" rel="stylesheet">
+<link rel="preload" href="./fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -30,11 +29,11 @@
   <section class="hero panel">
     <div class="hero-left">
       <pre id="hero-ascii" aria-label="ASCII art"></pre>
-      <p class="tagline"><span class="prompt">➜</span> <span id="typed"></span><span class="cursor">█</span></p>
+      <p class="tagline"><span class="prompt">➜</span> <span id="typed"></span><span class="cursor"></span></p>
       <div class="hero-btns">
         <a href="#terminal" class="btn primary">▶ ENTER TERMINAL</a>
         <a href="#projects" class="btn">VIEW PROJECTS</a>
-        <button id="morph-btn" class="btn">⟳ MORPH ASCII</button>
+        <button id="morph-btn" class="btn">~ MORPH ASCII</button>
       </div>
       <div class="status-line">
         <span id="git-dot" class="git-dot ok"></span>
@@ -51,7 +50,7 @@
         <div class="mini-head">┌─[ git status ]─[ live ]─┐</div>
         <pre id="git-panel">fetching github api...
 ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏</pre>
-        <div class="mini-foot">└─ auto-refresh 30s ─┘</div>
+        <div class="mini-foot">└─ syncs every 5 min ─┘</div>
       </div>
       <div class="mini-panel small">
         <div class="mini-head">contributions (ascii)</div>

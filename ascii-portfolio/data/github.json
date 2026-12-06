@@ -1,0 +1,52 @@
+{
+  "user": {
+    "login": "Shado-Maple",
+    "name": "Maple3",
+    "bio": "i mostly excel on bieng random (trust) ",
+    "public_repos": 2,
+    "followers": 0
+  },
+  "repos": [
+    {
+      "name": "ascii-portfolio",
+      "html_url": "https://github.com/Shado-Maple/ascii-portfolio",
+      "description": null,
+      "language": null,
+      "default_branch": "main",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "pushed_at": "2026-12-06T00:28:49Z"
+    },
+    {
+      "name": "Mariel-found-her-Mark",
+      "html_url": "https://github.com/Shado-Maple/Mariel-found-her-Mark",
+      "description": null,
+      "language": "TypeScript",
+      "default_branch": "main",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "pushed_at": "2026-12-06T00:27:56Z"
+    }
+  ],
+  "commits": [
+    {
+      "sha": "782b5fa",
+      "id": "782b5fab553f99676b96fd91921848cbb6003089",
+      "msg": "Update App.tsx",
+      "date": "2026-04-13T01:21:50Z",
+      "repo": "Mariel-found-her-Mark",
+      "branch": "main",
+      "url": "https://github.com/Shado-Maple/Mariel-found-her-Mark/commit/782b5fab553f99676b96fd91921848cbb6003089"
+    },
+    {
+      "sha": "c59f544",
+      "id": "c59f544930e4f48e6db56434e7b89c222ef24349",
+      "msg": "Wedding Upload: Full Refresh Sat Apr 11 23:01:46 PST 2026",
+      "date": "2026-04-11T15:01:46Z",
+      "repo": "Mariel-found-her-Mark",
+      "branch": "main",
+      "url": "https://github.com/Shado-Maple/Mariel-found-her-Mark/commit/c59f544930e4f48e6db56434e7b89c222ef24349"
+    }
+  ],
+  "fetchedAt": 1796517671907
+}

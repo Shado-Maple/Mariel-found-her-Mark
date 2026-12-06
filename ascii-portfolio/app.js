@@ -5,10 +5,11 @@
 
   /* ───────────── config ───────────── */
   const USER = 'Shado-Maple';
-  const API = 'https://api.github.com';
+  const PROXY_URL = './api/github';        // cached server-side proxy (Vercel function)
+  const SNAPSHOT_URL = './data/github.json'; // last data committed to the repo
   const SYNC_MS = 5 * 60 * 1000;   // github sync
   const MUTATE_MS = 30 * 1000;     // self-modification tick
-  const CACHE_KEY = 'ascii-portfolio:gh:v1:' + USER;
+  const CACHE_KEY = 'ascii-portfolio:gh:v2:' + USER;
   const THEME_KEY = 'ascii-portfolio:theme';
   const THEMES = ['matrix', 'amber', 'cyan'];
   const THEME_COLOR = { matrix: '#00ff88', amber: '#ffb000', cyan: '#00e5ff' };
@@ -79,7 +80,9 @@
     '<': ['....#', '...#.', '..#..', '...#.', '....#'],
     ' ': ['.....', '.....', '.....', '.....', '.....']
   };
+  const BLOCK = '█';
   const GLITCH = '░▒▓#%&@$*+=-<>\\/|}{01';
+  const CHAR_ASPECT = 0.6; // JetBrains Mono advance width / em
 
   function buildWord(word) {
     let chars = word.toUpperCase().split('').map((ch) => (FONT[ch] ? ch : ' '));
@@ -94,7 +97,7 @@
       const c0 = i * 12;
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
-          const v = g[r][c] === '#' ? '█' : ' ';
+          const v = g[r][c] === '#' ? BLOCK : ' ';
           tgt[r * 2][c0 + c * 2] = v;
           tgt[r * 2][c0 + c * 2 + 1] = v;
           tgt[r * 2 + 1][c0 + c * 2] = v;
@@ -106,10 +109,11 @@
   }
 
   /* ───────────── hero engine (self-modifying) ───────────── */
+  // Blocks are drawn with CSS (not font glyphs) so the art stays solid on
+  // every device, even before the webfont has loaded.
   const heroEl = $('#hero-ascii');
   const hero = { rows: 0, cols: 0, tgt: [], cur: [], word: '' };
   let mouseCell = null;
-  let charW = 0;
   let heroHoldUntil = 0;
 
   function renderHero() {
@@ -117,11 +121,23 @@
     for (let r = 0; r < hero.rows; r++) {
       for (let c = 0; c < hero.cols; c++) {
         const ch = hero.cur[r][c];
-        html += ch !== hero.tgt[r][c] ? '<span class="gl">' + esc(ch) + '</span>' : ch;
+        const settled = ch === hero.tgt[r][c];
+        if (ch === BLOCK) html += settled ? '<i class="b"></i>' : '<i class="b gl"></i>';
+        else if (settled) html += ch;
+        else html += '<span class="gl">' + esc(ch) + '</span>';
       }
       if (r < hero.rows - 1) html += '\n';
     }
     heroEl.innerHTML = html;
+  }
+
+  function fitHero() {
+    if (!hero.cols) return;
+    const box = heroEl.parentElement;
+    const avail = box ? box.clientWidth : heroEl.clientWidth;
+    if (!avail) return;
+    const size = Math.max(5, Math.min(16, avail / (hero.cols * CHAR_ASPECT)));
+    heroEl.style.fontSize = size.toFixed(2) + 'px';
   }
 
   function setWord(word, opts) {
@@ -131,7 +147,8 @@
     hero.rows = b.rows;
     hero.cols = b.cols;
     hero.tgt = b.tgt;
-    hero.cur = b.tgt.map((row) => row.map(() => (opts.instant ? '█' : pick(GLITCH))));
+    hero.cur = b.tgt.map((row) => row.map(() => (opts.instant ? BLOCK : pick(GLITCH))));
+    fitHero();
     renderHero();
   }
 
@@ -168,27 +185,17 @@
     renderHero();
   }
 
-  function measureChar() {
-    const probe = document.createElement('span');
-    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
-    probe.textContent = '█'.repeat(50);
-    heroEl.appendChild(probe);
-    const w = probe.getBoundingClientRect().width / 50;
-    probe.remove();
-    return w || 8;
-  }
-
   heroEl.addEventListener('mousemove', (e) => {
     if (!hero.rows) return;
-    if (!charW) charW = measureChar();
     const rect = heroEl.getBoundingClientRect();
+    const cw = rect.width / hero.cols;
     mouseCell = {
       r: Math.floor((e.clientY - rect.top) / (rect.height / hero.rows)),
-      c: Math.floor((e.clientX - rect.left) / charW)
+      c: Math.floor((e.clientX - rect.left) / cw)
     };
   });
   heroEl.addEventListener('mouseleave', () => { mouseCell = null; });
-  window.addEventListener('resize', () => { charW = 0; });
+  window.addEventListener('resize', fitHero);
 
   /* ───────────── themes ───────────── */
   let userPickedTheme = false;
@@ -243,35 +250,48 @@
   }
 
   /* ───────────── github data ───────────── */
+  // state.source: 'live' (proxy or api), 'snapshot' (data/github.json), 'cache' (localStorage)
   let state = null;
 
-  async function gh(path) {
-    const r = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
+  const isState = (j) => !!(j && j.user && Array.isArray(j.repos) && Array.isArray(j.commits));
+
+  // 1) cached server-side proxy: avoids GitHub's per-IP rate limit for visitors
+  async function fromProxy() {
+    if (!/^https?:$/.test(location.protocol)) return null;
+    const r = await fetch(PROXY_URL, { headers: { Accept: 'application/json' } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return isState(j) ? j : null;
   }
 
-  function pushes() {
-    if (!state || !state.events) return [];
-    return state.events.filter((e) => e.type === 'PushEvent').map((e) => {
-      const commits = (e.payload && e.payload.commits) || [];
-      const last = commits[commits.length - 1];
-      return {
-        id: e.id,
-        repo: e.repo.name,
-        at: e.created_at,
-        branch: ((e.payload && e.payload.ref) || '').replace('refs/heads/', '') || 'main',
-        msg: last && last.message ? last.message.split('\n')[0] : '(commit)',
-        sha: last && last.sha ? last.sha.slice(0, 7) : '',
-        size: (e.payload && (e.payload.size || commits.length)) || 1
-      };
-    });
+  // 2) GitHub's API straight from the browser (same module the server uses)
+  async function fromApi() {
+    const mod = await import('./lib/github-data.mjs');
+    const s = await mod.fetchState();
+    s.source = 'live';
+    return s;
+  }
+
+  // 3) the snapshot committed to the repo (refreshed by a GitHub Action)
+  async function fromSnapshot() {
+    const r = await fetch(SNAPSHOT_URL, { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return isState(j) ? j : null;
+  }
+
+  // Every commit fetched from the most recently pushed repos, newest first.
+  function commits() {
+    return (state && state.commits) || [];
+  }
+
+  function commitsSince(days) {
+    const cutoff = Date.now() - days * 86400 * 1000;
+    return commits().filter((c) => new Date(c.date).getTime() >= cutoff);
   }
 
   function commitsLast30d() {
-    const cutoff = Date.now() - 30 * 86400 * 1000;
-    return pushes().filter((p) => new Date(p.at).getTime() >= cutoff)
-      .reduce((n, p) => n + (p.size || 1), 0);
+    return commitsSince(30).length;
   }
 
   function contribGraph() {
@@ -281,11 +301,10 @@
     const end = new Date(today); end.setDate(today.getDate() + (6 - dow));
     const start = new Date(end); start.setDate(end.getDate() - (weeks * 7 - 1));
     const counts = {};
-    (state && state.events || []).filter((e) => e.type === 'PushEvent').forEach((e) => {
-      const d = new Date(e.created_at);
+    commits().forEach((c) => {
+      const d = new Date(c.date);
       const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-      const size = (e.payload && (e.payload.size || (e.payload.commits || []).length)) || 1;
-      counts[k] = (counts[k] || 0) + size;
+      counts[k] = (counts[k] || 0) + 1;
     });
     const rows = [];
     for (let d = 0; d < 7; d++) {
@@ -303,33 +322,50 @@
   }
 
   function gitStatusText() {
-    const ps = pushes();
-    const last = ps[0];
+    const cs = commits();
+    const last = cs[0];
+    const branch = last ? last.branch : 'main';
     const lines = [];
-    lines.push('On branch ' + (last ? last.branch : 'main'));
-    lines.push("Your branch is up to date with 'origin/main'.");
+    lines.push('On branch ' + branch);
+    lines.push("Your branch is up to date with 'origin/" + branch + "'.");
     lines.push('');
     if (!state) return lines.concat(['(no github data yet)']).join('\n');
     if (last) {
-      lines.push('last push   ' + pad(ago(last.at), 8) + ' ' + last.repo.split('/')[1]);
-      lines.push('            "' + last.msg.slice(0, 44) + '"');
+      lines.push('last commit ' + pad(ago(last.date), 8) + ' ' + last.repo);
+      lines.push('            "' + last.msg.slice(0, 40) + '"');
       lines.push('');
-      lines.push('recent pushes:');
-      ps.slice(0, 4).forEach((p) => {
-        lines.push('  ✓ ' + pad(ago(p.at), 8) + pad(p.repo.split('/')[1], 24) + p.sha);
+      lines.push('recent commits:');
+      cs.slice(0, 5).forEach((c) => {
+        lines.push('  ' + c.sha + ' ' + pad(ago(c.date), 8) + ' ' + c.repo.slice(0, 22));
       });
     } else {
-      lines.push('no public pushes in the last 90 days');
+      lines.push('no commits found yet');
     }
-    const wk = Date.now() - 7 * 86400 * 1000;
-    const touched = new Set(ps.filter((p) => new Date(p.at).getTime() > wk).map((p) => p.repo));
+    const touched = new Set(commitsSince(7).map((c) => c.repo));
     lines.push('');
-    lines.push('repos touched (7d): ' + touched.size);
-    lines.push('commits (30d):       ' + commitsLast30d());
-    const recent = last && Date.now() - new Date(last.at).getTime() < 15 * 60 * 1000;
-    lines.push('working tree: ' + (recent ? '● RECENT PUSH — syncing' : 'clean'));
+    lines.push('repos active (7d): ' + touched.size);
+    lines.push('commits (30d):     ' + commitsLast30d());
+    const recent = last && Date.now() - new Date(last.date).getTime() < 15 * 60 * 1000;
+    lines.push('working tree: ' + (recent ? '● NEW COMMIT — syncing' : 'clean'));
+    lines.push('data source:  ' + (state.source === 'live' ? 'github (live)' : state.source === 'snapshot' ? 'repo snapshot' : 'browser cache'));
     return lines.join('\n');
   }
+
+  function languagesText() {
+    const repos = (state && state.repos) || [];
+    const counts = {};
+    repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
+    const entries = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    if (!entries.length) return 'no languages detected yet — push some code!';
+    const max = counts[entries[0]];
+    return entries.map((lang) => {
+      const n = counts[lang];
+      const filled = Math.max(1, Math.round((n / max) * 10));
+      return pad(lang, 12) + '[' + '█'.repeat(filled) + '░'.repeat(10 - filled) + '] ' + n + (n === 1 ? ' repo' : ' repos');
+    }).join('\n') + '\n\n(primary language per repo · ' + repos.length + ' repos scanned)';
+  }
+
+  const bio = () => (state && state.user && state.user.bio) || 'no bio on github yet';
 
   function countUp(el, to) {
     const t0 = performance.now();
@@ -339,6 +375,16 @@
       el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
       if (p < 1) requestAnimationFrame(f);
     })(t0);
+  }
+
+  function syncLabel() {
+    if (!state) return 'never synced';
+    const t = new Date(state.fetchedAt || Date.now());
+    const clock = t.toLocaleTimeString('en-GB', { hour12: false });
+    const age = ago(t.toISOString());
+    if (state.source === 'live') return 'live · synced ' + clock + ' (' + age + ')';
+    if (state.source === 'snapshot') return 'repo snapshot · captured ' + clock + ' (' + age + ')';
+    return 'browser cache · ' + age;
   }
 
   function renderAll(opts) {
@@ -365,19 +411,19 @@
     $('#lang-panel').textContent = languagesText();
     $('#about-bio').textContent = bio();
 
-    const ps = pushes();
-    const last = ps[0];
+    const cs = commits();
+    const last = cs[0];
     const dot = $('#git-dot');
     const txt = $('#git-status-text');
-    if (state.offline) {
+    if (state.source !== 'live') {
       dot.className = 'git-dot busy';
-      txt.textContent = 'git status: offline — showing cached data';
-    } else if (last && Date.now() - new Date(last.at).getTime() < 15 * 60 * 1000) {
+      txt.textContent = 'git status: github rate-limited — showing ' + (state.source === 'snapshot' ? 'repo snapshot' : 'cached data');
+    } else if (last && Date.now() - new Date(last.date).getTime() < 15 * 60 * 1000) {
       dot.className = 'git-dot busy';
-      txt.textContent = 'git status: new push ' + ago(last.at) + ' — page re-synced';
+      txt.textContent = 'git status: new commit ' + ago(last.date) + ' — page re-synced';
     } else {
       dot.className = 'git-dot ok';
-      txt.textContent = 'git status: clean — last push ' + (last ? ago(last.at) : 'n/a');
+      txt.textContent = 'git status: clean — last commit ' + (last ? ago(last.date) : 'n/a');
     }
 
     const list = $('#project-list');
@@ -391,13 +437,17 @@
             '<h3><a href="' + esc(r.html_url) + '" target="_blank" rel="noreferrer">' + esc(r.name) + '</a>' +
             (here ? ' <span class="badge">you are here</span>' : '') + '</h3>' +
             '<p>' + esc(r.description || 'no description — mysterious project') + '</p>' +
-            '<div class="meta"><span>◈ ' + esc(r.language || 'n/a') + '</span>' +
-            '<span>★ ' + (r.stargazers_count || 0) + '</span>' +
-            '<span>⑂ ' + (r.forks_count || 0) + '</span>' +
-            '<span>↻ pushed ' + ago(r.pushed_at) + '</span></div></div>';
+            '<div class="meta"><span>lang: ' + esc(r.language || 'n/a') + '</span>' +
+            '<span>* ' + (r.stargazers_count || 0) + '</span>' +
+            '<span>forks: ' + (r.forks_count || 0) + '</span>' +
+            '<span>pushed ' + ago(r.pushed_at) + '</span></div></div>';
         }).join('');
     }
-    $('#last-sync').textContent = 'last synced ' + nowStr() + ' (' + ago(state.fetchedAt) + ')';
+    $('#last-sync').textContent = syncLabel();
+  }
+
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; }
   }
 
   let syncing = false;
@@ -405,40 +455,46 @@
     if (syncing) return;
     syncing = true;
     try {
-      const [user, repos, page1] = await Promise.all([
-        gh('/users/' + USER),
-        gh('/users/' + USER + '/repos?per_page=100&sort=pushed'),
-        gh('/users/' + USER + '/events/public?per_page=100')
-      ]);
-      let events = page1;
-      if (page1.length === 100) {
-        const page2 = await gh('/users/' + USER + '/events/public?per_page=100&page=2');
-        events = page1.concat(page2);
-      }
-      const prevLast = state && state.events ? (pushes()[0] || {}).id : null;
-      state = { user: user, repos: repos, events: events, fetchedAt: Date.now(), offline: false };
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+      let next = null;
+      try { next = await fromProxy(); } catch (e) { next = null; }
+      if (!next) next = await fromApi();
+      const prevLast = state && state.commits ? (commits()[0] || {}).id : null;
+      const live = next.source !== 'snapshot';
+      state = {
+        user: next.user,
+        repos: next.repos,
+        commits: next.commits,
+        fetchedAt: live ? Date.now() : (next.fetchedAt || Date.now()),
+        source: live ? 'live' : 'snapshot'
+      };
+      if (live) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {} }
       renderAll({ fresh: true });
-      const newLast = (pushes()[0] || {}).id;
+      const newLast = (commits()[0] || {}).id;
       if (prevLast && newLast && prevLast !== newLast) {
-        const p = pushes()[0];
+        const p = commits()[0];
         const word = p.msg.toUpperCase().replace(/[^A-Z0-9!?+\-<> ]/g, '').trim().split(/\s+/)[0].slice(0, 7);
         setWord(word || 'PUSH!');
         heroHoldUntil = Date.now() + 60000;
         glitchBurst(60);
-        selfMod('⚡ new push detected on ' + p.repo.split('/')[1] + ' — hero rewrote itself to "' + (word || 'PUSH!') + '"');
+        selfMod('⚡ new commit on ' + p.repo + ' — hero rewrote itself to "' + (word || 'PUSH!') + '"');
       } else if (manual) {
-        selfMod('synced with github — ' + (repos.length) + ' repos, ' + commitsLast30d() + ' commits in 30d');
+        selfMod('synced with github — ' + (next.repos.length) + ' repos, ' + commitsLast30d() + ' commits in 30d');
       }
     } catch (err) {
-      let cached = null;
-      try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
+      const cached = readCache();
       if (cached) {
-        state = Object.assign(cached, { offline: true });
+        state = Object.assign(cached, { source: 'cache' });
         renderAll();
       } else {
-        $('#git-panel').textContent = 'could not reach api.github.com\n(' + err.message + ')\n\nretrying in a few minutes...';
-        $('#project-list').textContent = 'github api unreachable — try again later';
+        let snap = null;
+        try { snap = await fromSnapshot(); } catch (e) { snap = null; }
+        if (snap) {
+          state = Object.assign(snap, { source: 'snapshot' });
+          renderAll();
+        } else {
+          $('#git-panel').textContent = 'could not reach api.github.com\n(' + err.message + ')\n\nretrying in a few minutes...';
+          $('#project-list').textContent = 'github api unreachable — try again later';
+        }
       }
       if (manual) print('<span class="muted">sync failed: ' + esc(err.message) + '</span>');
     } finally {
@@ -466,27 +522,11 @@
     if (el) el.textContent = '[' + nowStr() + '] ' + msg;
   }
 
-  function languagesText() {
-    const repos = (state && state.repos) || [];
-    const counts = {};
-    repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
-    const entries = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-    if (!entries.length) return 'no languages detected yet — push some code!';
-    const max = counts[entries[0]];
-    return entries.map((lang) => {
-      const n = counts[lang];
-      const filled = Math.max(1, Math.round((n / max) * 10));
-      return pad(lang, 12) + '[' + '█'.repeat(filled) + '░'.repeat(10 - filled) + '] ' + n + (n === 1 ? ' repo' : ' repos');
-    }).join('\n') + '\n\n(primary language per repo · ' + repos.length + ' repos scanned)';
-  }
-
-  const bio = () => (state && state.user && state.user.bio) || 'no bio on github yet';
-
   const FILES = {
     'about.txt': () => USER + ' — ' + bio() + '\nlikes: terminals, ascii art, self-modifying interfaces',
     'skills.txt': languagesText,
-    'git.log': () => pushes().slice(0, 12).map((p) =>
-      p.sha + ' ' + pad(ago(p.at), 9) + p.repo.split('/')[1] + ' — ' + p.msg).join('\n') || '(no pushes found)',
+    'git.log': () => commits().slice(0, 12).map((c) =>
+      c.sha + ' ' + pad(ago(c.date), 9) + c.repo + ' — ' + c.msg).join('\n') || '(no commits found)',
     'README.md': 'ascii-portfolio\n  a self-modifying ascii portfolio that shows live git status.\n  source: https://github.com/' + USER + '/' + SELF_REPO
   };
 
@@ -498,6 +538,7 @@
       '  git | status      live git status panel',
       '  log               recent commits',
       '  skills            languages used across my repos (live)',
+      '  contrib           ascii contribution graph',
       '  ls | cat <file>   browse files (about.txt, skills.txt, git.log, README.md)',
       '  theme [name]      matrix | amber | cyan',
       '  morph [word]      rewrite the hero ascii art',
@@ -514,7 +555,7 @@
       const repos = (state && state.repos) || [];
       if (!repos.length) return 'no repos loaded yet — try: sync';
       return repos.slice().sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at))
-        .map((r, i) => pad(i + 1, 3) + '  ' + pad(r.name, 26) + pad(r.language || '-', 12) + '★ ' + r.stargazers_count)
+        .map((r, i) => pad(i + 1, 3) + '  ' + pad(r.name, 26) + pad(r.language || '-', 12) + '* ' + r.stargazers_count)
         .join('\n') + '\n\n(open <n> to launch)';
     },
     repos: () => COMMANDS.projects(),
@@ -523,6 +564,7 @@
     log: () => FILES['git.log'](),
     skills: () => languagesText(),
     languages: () => languagesText(),
+    contrib: () => contribGraph() + '\n\n(less ░ ▒ ▓ █ more)',
     ls: () => Object.keys(FILES).join('  ') + '  projects/',
     cat: (args) => {
       const f = args[0];
@@ -664,7 +706,7 @@
   $('#clock').textContent = nowStr();
   setInterval(mutate, MUTATE_MS);
   setInterval(() => sync(false), SYNC_MS);
-  setInterval(() => { if (state) $('#last-sync').textContent = 'last synced ' + new Date(state.fetchedAt).toLocaleTimeString('en-GB', { hour12: false }) + ' (' + ago(state.fetchedAt) + ')'; }, 15000);
+  setInterval(() => { if (state) $('#last-sync').textContent = syncLabel(); }, 15000);
 
   $('#morph-btn').addEventListener('click', () => {
     const w = pick(WORDS.filter((x) => x !== hero.word));
@@ -672,12 +714,18 @@
     selfMod('hero art → "' + w + '" (manual)');
   });
 
-  print('<pre>' + esc('ascii-portfolio v1.0.0 — type "help" to begin\nself-modification engine: ON · github sync: every 5 min') + '</pre>');
+  print('<pre>' + esc('ascii-portfolio v1.1.0 — type "help" to begin\nself-modification engine: ON · github sync: every 5 min') + '</pre>');
   print('<span class="muted">tip: hover the ascii art — it reacts. press "/" to focus the prompt.</span>');
 
-  try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (cached) { state = cached; renderAll(); }
-  } catch (e) {}
-  if (!state || Date.now() - (state.fetchedAt || 0) > 2 * 60 * 1000) sync(false);
+  (async function boot() {
+    const cached = readCache();
+    if (cached) { state = Object.assign(cached, { source: 'cache' }); renderAll(); }
+    let snap = null;
+    try { snap = await fromSnapshot(); } catch (e) { snap = null; }
+    if (snap && (!state || (snap.fetchedAt || 0) > (state.fetchedAt || 0))) {
+      state = Object.assign(snap, { source: 'snapshot' });
+      renderAll();
+    }
+    if (!state || Date.now() - (state.fetchedAt || 0) > 2 * 60 * 1000) sync(false);
+  })();
 })();
