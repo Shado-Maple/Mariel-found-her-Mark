@@ -96,6 +96,10 @@ body.rain-off #ascii-rain{display:none}
 .skills,.currently{margin:0; font-size:12px; line-height:1.8; white-space:pre-wrap}
 .about{display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start}
 @media(max-width:700px){.about{grid-template-columns:minmax(0,1fr)}}
+/* ASCII portrait: 64 columns of shade blocks, so 6px gives about 230px wide */
+#avatar{margin:0 0 12px}
+.avatar{margin:0; font-size:6px; line-height:1; white-space:pre; overflow:hidden; color:var(--accent)}
+@media(max-width:700px){.avatar{font-size:5px}}
 .about-ascii{margin:0; font-size:13px; line-height:1.5; color:var(--accent); max-width:100%; overflow-x:auto}
 @media(max-width:700px){.about-ascii{font-size:11px}}
 .about p{font-size:13px; line-height:1.7; color:var(--text)}

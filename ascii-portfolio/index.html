@@ -108,12 +108,16 @@ hover      the ascii art reacts to your cursor
   <section class="panel">
     <div class="panel-head">┌─[ whoami ]─┐</div>
     <div class="about">
-      <pre class="about-ascii">
+      <div>
+        <!-- ASCII portrait: avatar.js fills this in -->
+        <div id="avatar"></div>
+        <pre class="about-ascii">
    /\_/\
   ( o.o )  &lt; hi, i'm Shado-Maple!
    &gt; ^ &lt;   I build playful web things
             that feel alive.
       </pre>
+      </div>
       <div>
         <p><span class="prompt">bio:</span> <span id="about-bio">loading from github...</span></p>
         <p>I like terminals, ASCII art, and interfaces that <b>modify themselves</b> — this site is proof.</p>
@@ -121,6 +125,8 @@ hover      the ascii art reacts to your cursor
         <div class="hero-btns">
           <a class="btn" href="https://github.com/Shado-Maple/Mariel-found-her-Mark" target="_blank" rel="noreferrer">Mariel-found-her-Mark ↗</a>
           <a class="btn" href="https://github.com/Shado-Maple" target="_blank" rel="noreferrer">All repos ↗</a>
+          <a class="btn" href="https://www.facebook.com/share/1AS6TrpayB/" target="_blank" rel="noreferrer">Facebook ↗</a>
+          <a class="btn" href="mailto:iyanfortin301@gmail.com">Email</a>
         </div>
       </div>
     </div>
@@ -132,6 +138,7 @@ hover      the ascii art reacts to your cursor
   </footer>
 </div>
 
+<script src="./avatar.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
