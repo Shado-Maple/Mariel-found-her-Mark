@@ -458,7 +458,8 @@
       let next = null;
       try { next = await fromProxy(); } catch (e) { next = null; }
       if (!next) next = await fromApi();
-      const prevLast = state && state.commits ? (commits()[0] || {}).id : null;
+      const prevTop = state && state.commits ? commits()[0] : null;
+      const prevLast = prevTop ? prevTop.id : null;
       const live = next.source !== 'snapshot';
       state = {
         user: next.user,
@@ -469,9 +470,13 @@
       };
       if (live) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {} }
       renderAll({ fresh: true });
-      const newLast = (commits()[0] || {}).id;
-      if (prevLast && newLast && prevLast !== newLast) {
-        const p = commits()[0];
+      const newTop = commits()[0];
+      const newLast = newTop ? newTop.id : null;
+      // Only a commit newer than the newest one already on screen counts as new.
+      // A snapshot or a cached response that is ahead of the live feed would
+      // otherwise look like a push and rewrite the hero art on every visit.
+      if (prevLast && newLast && prevLast !== newLast && new Date(newTop.date) > new Date(prevTop.date)) {
+        const p = newTop;
         const word = p.msg.toUpperCase().replace(/[^A-Z0-9!?+\-<> ]/g, '').trim().split(/\s+/)[0].slice(0, 7);
         setWord(word || 'PUSH!');
         heroHoldUntil = Date.now() + 60000;

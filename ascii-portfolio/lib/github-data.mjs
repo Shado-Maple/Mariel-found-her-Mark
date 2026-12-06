@@ -5,6 +5,11 @@ export const USER = 'Shado-Maple';
 const API = 'https://api.github.com';
 const MAX_REPOS_WITH_COMMITS = 3; // most recently pushed repos
 const COMMITS_PER_REPO = 100;
+// Commits made by the snapshot workflow itself are noise on a page that shows
+// the owner's git status, so they are kept out of the feed. Without this the
+// newest commit is almost always "chore: refresh GitHub snapshot", which made
+// the hero art rewrite itself to "CHORE" for every visitor.
+const SNAPSHOT_COMMIT = /^chore: refresh GitHub snapshot/i;
 
 async function gh(path) {
   const headers = {
@@ -76,7 +81,7 @@ export async function fetchState() {
   return {
     user: trimUser(user),
     repos: repos.map(trimRepo),
-    commits: commits,
+    commits: commits.filter((c) => !SNAPSHOT_COMMIT.test(c.msg)),
     fetchedAt: Date.now()
   };
 }

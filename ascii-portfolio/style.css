@@ -21,6 +21,7 @@ body{
 .scanlines{position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.06;
   background:repeating-linear-gradient(0deg, transparent, transparent 2px, #000 3px);}
 .wrap{position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:16px}
+@media(max-width:700px){.wrap{padding:10px}.panel{padding:12px}}
 .topbar{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px;
   border:1px solid var(--line); background:var(--panel); border-radius:10px; margin-bottom:14px; flex-wrap:wrap}
 .brand{display:flex; align-items:center; gap:8px; font-size:13px}
@@ -37,8 +38,11 @@ body{
   border-radius:12px; padding:16px; margin-bottom:14px}
 .panel-head{font-size:12px; color:var(--muted); margin-bottom:12px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .head-right{opacity:.7}
-.hero{display:grid; grid-template-columns:1.2fr .9fr; gap:18px}
-@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.hero{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr); gap:18px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+/* min-width:0 + minmax(0,…) keep long lines (the self-mod line, the art) from
+   stretching a grid track wider than the screen on phones. */
+.hero-left,.hero-right{min-width:0}
 /* font-size is set by app.js so the art always fits its column */
 #hero-ascii{font-family:"JetBrains Mono", ui-monospace, monospace; font-size:14px; line-height:1;
   color:var(--accent); margin:0; white-space:pre; overflow:hidden; cursor:crosshair}
@@ -58,14 +62,16 @@ body.rain-off #ascii-rain{display:none}
 @keyframes pulse{50%{opacity:.4}}
 .sep{opacity:.4}
 .selfmod{font-size:11px; color:var(--accent); margin-top:8px; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* phones: show the whole line instead of cutting it off */
+@media(max-width:700px){.selfmod{white-space:normal; overflow:visible; text-overflow:clip}}
 .mini-panel{border:1px solid var(--line); border-radius:10px; padding:10px; background:#00000033; margin-bottom:12px}
 .mini-panel.small{margin-bottom:0}
 .mini-head{font-size:11px; color:var(--muted); margin-bottom:6px}
 .mini-foot{font-size:11px; color:var(--muted); margin-top:6px}
 .mini-panel pre{margin:0; font-size:11px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
 .legend{font-size:11px; color:var(--muted); margin-top:6px}
-.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stat{border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:14px; text-align:center}
 .stat .num{font-size:28px; font-weight:800; color:var(--accent)}
 .stat .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em}
@@ -76,21 +82,22 @@ body.rain-off #ascii-rain{display:none}
 .badge{font-size:10px; color:#04120a; background:var(--accent); padding:2px 6px; border-radius:4px; margin-left:6px; vertical-align:middle}
 .term-output .muted{color:var(--muted)}
 .term-input{display:flex; gap:8px; margin-top:10px; align-items:center}
-.term-input input{flex:1; background:#00000066; border:1px solid var(--line); color:var(--text);
+.term-input input{flex:1; min-width:0; background:#00000066; border:1px solid var(--line); color:var(--text);
   font-family:inherit; font-size:13px; padding:10px 12px; border-radius:8px; outline:none}
 .term-input input:focus{border-color:var(--accent)}
-.grid2{display:grid; grid-template-columns:1.2fr .9fr; gap:14px}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.grid2{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr); gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .project-list{display:grid; gap:10px}
 .project{border:1px solid var(--line); border-radius:10px; padding:12px; background:#00000033}
-.project h3{margin:0 0 6px; font-size:14px}
+.project h3{margin:0 0 6px; font-size:14px; overflow-wrap:anywhere}
 .project h3 a{color:var(--accent); text-decoration:none}
 .project p{margin:0 0 8px; font-size:12px; color:var(--muted); line-height:1.5}
 .meta{display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--muted)}
 .skills,.currently{margin:0; font-size:12px; line-height:1.8; white-space:pre-wrap}
-.about{display:grid; grid-template-columns:260px 1fr; gap:16px; align-items:start}
-@media(max-width:700px){.about{grid-template-columns:1fr}}
-.about-ascii{margin:0; font-size:13px; line-height:1.5; color:var(--accent)}
+.about{display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start}
+@media(max-width:700px){.about{grid-template-columns:minmax(0,1fr)}}
+.about-ascii{margin:0; font-size:13px; line-height:1.5; color:var(--accent); max-width:100%; overflow-x:auto}
+@media(max-width:700px){.about-ascii{font-size:11px}}
 .about p{font-size:13px; line-height:1.7; color:var(--text)}
 .footer{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--muted); padding:10px 4px 20px}
 a{color:var(--accent)}
