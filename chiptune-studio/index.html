@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="green">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shado-chip — ASCII chiptune studio</title>
+<meta name="description" content="Make a chiptune on a grid, play it, share it as a link, download it as a WAV. No sign-up and no audio files.">
+<meta name="theme-color" content="#050a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23050a08'/%3E%3Cpath d='M3 11V7h2v4zm4 0V3h2v8zm4 0V5h2v6z' fill='%2300ff88'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+      <span class="title">shado-chip — chiptune studio</span>
+    </div>
+    <div class="themes" role="group" aria-label="colour theme">
+      <button type="button" class="btn mini" data-theme-btn="green">green</button>
+      <button type="button" class="btn mini" data-theme-btn="amber">amber</button>
+      <button type="button" class="btn mini" data-theme-btn="cyan">cyan</button>
+    </div>
+  </header>
+
+  <section class="panel transport" aria-label="playback">
+    <button type="button" class="btn primary" id="play" aria-pressed="false">▶ play</button>
+    <div class="seg" role="group" aria-label="bar to edit">
+      <span class="seg-label">edit bar</span>
+      <button type="button" class="btn mini" data-bar="0" aria-pressed="true">A</button>
+      <button type="button" class="btn mini" data-bar="1" aria-pressed="false">B</button>
+    </div>
+    <div class="status" id="status">■ stopped</div>
+  </section>
+
+  <section class="panel mix" aria-label="tempo and key">
+    <div class="panel-head">┌─[ tempo &amp; key ]─┐</div>
+    <div class="mix-row">
+      <label class="ctl"><span class="ctl-name">bpm</span><input type="range" id="bpm" min="40" max="240" step="1"><output id="bpm-out" for="bpm"></output></label>
+      <label class="ctl"><span class="ctl-name">swing</span><input type="range" id="swing" min="0" max="30" step="1"><output id="swing-out" for="swing"></output></label>
+      <label class="ctl"><span class="ctl-name">key</span><select id="key"></select></label>
+      <label class="ctl"><span class="ctl-name">scale</span><select id="scale"></select></label>
+      <label class="ctl"><span class="ctl-name">loop</span><select id="loop"></select></label>
+    </div>
+    <p class="hint">Tap a square to place a note, tap it again to remove it. With a mouse you can drag to paint.</p>
+  </section>
+
+  <main class="tracks">
+    <div class="col">
+      <section class="panel track" id="track-lead" aria-label="lead"></section>
+      <section class="panel spectrum-panel" aria-label="spectrum">
+        <div class="panel-head">┌─[ spectrum ]─┐</div>
+        <div class="spectrum-box"><pre id="spectrum" aria-hidden="true"></pre></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel track" id="track-harm" aria-label="harmony"></section>
+      <section class="panel track" id="track-bass" aria-label="bass"></section>
+      <section class="panel track" id="track-drums" aria-label="drums"></section>
+    </div>
+  </main>
+
+  <section class="panel song" aria-label="song">
+    <div class="panel-head">┌─[ song ]─┐</div>
+    <div class="song-row">
+      <label class="ctl"><span class="ctl-name">title</span><input type="text" id="name" maxlength="40" autocomplete="off" spellcheck="false"></label>
+      <label class="ctl"><span class="ctl-name">by</span><input type="text" id="author" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="song-row">
+      <span class="seg-label">start from</span>
+      <button type="button" class="btn" data-preset="0">First Steps</button>
+      <button type="button" class="btn" data-preset="1">Midnight Drive</button>
+      <button type="button" class="btn" data-preset="2">Pixel Picnic</button>
+      <button type="button" class="btn" data-preset="blank">blank</button>
+    </div>
+    <div class="song-row">
+      <button type="button" class="btn" id="undo" disabled>undo</button>
+      <button type="button" class="btn" id="redo" disabled>redo</button>
+      <button type="button" class="btn danger" id="clear-all">clear all</button>
+      <span class="gap"></span>
+      <button type="button" class="btn" id="share">share link</button>
+      <button type="button" class="btn" id="download">download .wav</button>
+      <label class="ctl"><span class="ctl-name">length</span>
+        <select id="loops">
+          <option value="2">2 loops</option>
+          <option value="4" selected>4 loops</option>
+          <option value="8">8 loops</option>
+        </select>
+      </label>
+    </div>
+    <div class="song-row" id="share-row" hidden>
+      <input type="text" id="share-url" readonly aria-label="share link">
+      <button type="button" class="btn" id="copy">copy</button>
+    </div>
+    <p class="hint">A share link carries the whole tune in the address, so it never expires. Your work is also saved in this browser as you edit.</p>
+  </section>
+
+  <footer class="foot">
+    space — play / stop · arrows + enter — edit the focused grid · ctrl+z — undo<br>
+    made with Web Audio · no samples, no tracking
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:16px;font-family:monospace">shado-chip needs JavaScript to make sound.</p></noscript>
+
+<script src="./song.js"></script>
+<script src="./audio.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
