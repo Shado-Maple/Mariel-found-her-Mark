@@ -93,20 +93,14 @@
       <div id="project-list" class="project-list">loading projects...</div>
     </div>
     <div class="panel">
-      <div class="panel-head">┌─[ cat skills.txt ]─┐</div>
-      <pre class="skills">
-JavaScript  [██████████░░] 85%
-TypeScript  [█████████░░░] 75%
-React       [█████████░░░] 78%
-Python      [████████░░░] 70%
-Tailwind    [██████████░░] 82%
-Git / CLI   [███████████░] 90%
-      </pre>
-      <div class="panel-head" style="margin-top:1rem">┌─[ currently ]─┐</div>
+      <div class="panel-head">┌─[ languages — live from github ]─┐</div>
+      <pre id="lang-panel" class="skills">loading languages...</pre>
+      <div class="panel-head" style="margin-top:1rem">┌─[ how this page works ]─┐</div>
       <pre class="currently">
-learning: ascii engines + self-modifying UIs
-building: this portfolio (meta!)
-listening: lo-fi + keyboard clicks
+hero art   5x5 ascii font, rewritten every 30s
+git panel  live from the github api (5 min sync)
+new push   hero art rewrites itself to the commit
+hover      the ascii art reacts to your cursor
       </pre>
     </div>
   </section>
@@ -122,7 +116,8 @@ listening: lo-fi + keyboard clicks
             that feel alive.
       </pre>
       <div>
-        <p>Developer from <b>Dinahican, Calabarzon, PH</b>. I like terminals, ASCII art, and interfaces that <b>modify themselves</b> — this site is proof.</p>
+        <p><span class="prompt">bio:</span> <span id="about-bio">loading from github...</span></p>
+        <p>I like terminals, ASCII art, and interfaces that <b>modify themselves</b> — this site is proof.</p>
         <p>Everything you see here updates live from my GitHub: commits, repos, and status. No fake numbers. If I push code, this page changes.</p>
         <div class="hero-btns">
           <a class="btn" href="https://github.com/Shado-Maple/Mariel-found-her-Mark" target="_blank" rel="noreferrer">Mariel-found-her-Mark ↗</a>

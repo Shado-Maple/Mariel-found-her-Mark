@@ -362,6 +362,8 @@
 
     $('#git-panel').textContent = gitStatusText();
     $('#contrib-graph').textContent = contribGraph();
+    $('#lang-panel').textContent = languagesText();
+    $('#about-bio').textContent = bio();
 
     const ps = pushes();
     const last = ps[0];
@@ -464,17 +466,25 @@
     if (el) el.textContent = '[' + nowStr() + '] ' + msg;
   }
 
-  const SKILLS = [
-    ['JavaScript', 85], ['TypeScript', 75], ['React', 78],
-    ['Python', 70], ['Tailwind', 82], ['Git / CLI', 90]
-  ];
-  const skillsText = () => SKILLS.map(([n, v]) =>
-    pad(n, 11) + '[' + '█'.repeat(Math.round(v / 10)) + '░'.repeat(10 - Math.round(v / 10)) + '] ' + v + '%'
-  ).join('\n');
+  function languagesText() {
+    const repos = (state && state.repos) || [];
+    const counts = {};
+    repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
+    const entries = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    if (!entries.length) return 'no languages detected yet — push some code!';
+    const max = counts[entries[0]];
+    return entries.map((lang) => {
+      const n = counts[lang];
+      const filled = Math.max(1, Math.round((n / max) * 10));
+      return pad(lang, 12) + '[' + '█'.repeat(filled) + '░'.repeat(10 - filled) + '] ' + n + (n === 1 ? ' repo' : ' repos');
+    }).join('\n') + '\n\n(primary language per repo · ' + repos.length + ' repos scanned)';
+  }
+
+  const bio = () => (state && state.user && state.user.bio) || 'no bio on github yet';
 
   const FILES = {
-    'about.txt': 'Shado-Maple — developer from Dinahican, Calabarzon, PH.\nI build playful web things that feel alive.',
-    'skills.txt': skillsText,
+    'about.txt': () => USER + ' — ' + bio() + '\nlikes: terminals, ascii art, self-modifying interfaces',
+    'skills.txt': languagesText,
     'git.log': () => pushes().slice(0, 12).map((p) =>
       p.sha + ' ' + pad(ago(p.at), 9) + p.repo.split('/')[1] + ' — ' + p.msg).join('\n') || '(no pushes found)',
     'README.md': 'ascii-portfolio\n  a self-modifying ascii portfolio that shows live git status.\n  source: https://github.com/' + USER + '/' + SELF_REPO
@@ -487,7 +497,7 @@
       '  projects          list my github repos (live)',
       '  git | status      live git status panel',
       '  log               recent commits',
-      '  skills            ascii skill bars',
+      '  skills            languages used across my repos (live)',
       '  ls | cat <file>   browse files (about.txt, skills.txt, git.log, README.md)',
       '  theme [name]      matrix | amber | cyan',
       '  morph [word]      rewrite the hero ascii art',
@@ -496,7 +506,10 @@
       '  open <n>          open project #n in a new tab',
       '  date | pwd | echo | history | clear | sudo | exit'
     ].join('\n'),
-    whoami: () => '   /\\_/\\\n  ( o.o )   Shado-Maple\n   > ^ <    developer · Dinahican, Calabarzon, PH\n\n  github: https://github.com/' + USER,
+    whoami: () => {
+      const u = (state && state.user) || {};
+      return '   /\\_/\\\n  ( o.o )   ' + (u.name || USER) + ' (' + USER + ')\n   > ^ <    ' + bio() + '\n\n  github: https://github.com/' + USER;
+    },
     projects: () => {
       const repos = (state && state.repos) || [];
       if (!repos.length) return 'no repos loaded yet — try: sync';
@@ -508,7 +521,8 @@
     git: () => gitStatusText(),
     status: () => gitStatusText(),
     log: () => FILES['git.log'](),
-    skills: () => skillsText(),
+    skills: () => languagesText(),
+    languages: () => languagesText(),
     ls: () => Object.keys(FILES).join('  ') + '  projects/',
     cat: (args) => {
       const f = args[0];

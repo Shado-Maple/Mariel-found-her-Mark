@@ -27,7 +27,7 @@ python3 -m http.server 8000
 | --- | --- |
 | GitHub username | `USER` at the top of `app.js` |
 | Repo shown as "you are here" | `SELF_REPO` in `app.js` |
-| Skills bars | `SKILLS` array in `app.js` |
+| Languages panel | computed live from your repos' primary language (replace `languagesText()` in `app.js` to show hand-picked skills) |
 | Taglines | `TAGLINES` in `app.js` |
 | About text | `index.html` → `whoami` section and `FILES['about.txt']` in `app.js` |
 | Colours | CSS variables in `:root` in `style.css` |
